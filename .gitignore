@@ -1,0 +1,12 @@
+# 运行时依赖（约 750 MB，由 scripts/bootstrap.ps1 现场安装）
+vendor/
+node_modules/
+
+# 运行时产物
+url.txt
+cookie.txt
+*.log
+
+# 系统
+Thumbs.db
+.DS_Store

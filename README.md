@@ -1,0 +1,131 @@
+# 🚀 DeepSeekRuntime · 浏览器模式
+
+> **一句话：把桌面版那一整套 DSH（插件、配置、历史会话、工作区）原封不动搬到浏览器里，不用 Electron。**
+
+官方的 `dsh web` 会给你起一个**空壳**的 web profile：插件得重装一遍、配置得重配一遍、历史会话一条都看不见。
+这个项目做的是另一件事——**直接启动你桌面版的 `desktop` profile 本体**，只是把外壳从 Chromium 换成一行 URL。
+
+所以你会得到：
+
+- ✅ 桌面版里装的插件，一个不少，进度条都不用过
+- ✅ 模型配置、权限档位、hook，全是原来那份
+- ✅ 历史会话直接在里面（DSH 的会话是全局存储的）
+- ✅ 少掉 Electron 的一整组渲染进程 + GPU 进程，风扇安静下来
+- ✅ 还能顺手在平板上、办公室另一台机器上开同一个 profile
+
+---
+
+## ✨ 长什么样
+
+| | 桌面版 | 本项目 |
+|---|---|---|
+| 界面 | Electron 窗口 | 浏览器标签页 |
+| profile | `~/.dsh/profiles/desktop` | **同一个** `desktop` |
+| 插件 | 已装的 18 个 | **同一批**，零迁移 |
+| 历史会话 | 有 | **同一批**（全局会话库） |
+| 进程 | Electron 主进程 + 渲染 + GPU | 单进程 `node` |
+| 内存 | 一整个浏览器内核 | 实测约 **0.5 GB** |
+| 装在别的设备上用 | 不行 | 局域网/隧道都行（默认只监听 127.0.0.1） |
+
+---
+
+## 🛠️ 三步开始
+
+**0. 前提**：Windows + Node.js 20 以上 + 已经装过并使用过 DeepSeekRuntime 桌面版（本项目的全部意义就是复用它的 profile）。
+
+**1. 把 Node.js 和 CLI 准备好**
+
+```powershell
+git clone https://github.com/sgy666/dsh-web-host.git
+cd dsh-web-host
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
+```
+
+它会在项目内的 `vendor/` 里装一份官方 CLI（约 750 MB，不进仓库），并给它打上一个只在**本项目运行时**生效的小补丁。
+
+**2. 启动**
+
+双击 `start\dsh-web.cmd`，或者：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File start\dsh-web.ps1
+```
+
+想换端口 / 换工作区根目录：
+
+```powershell
+... -File start\dsh-web.ps1 -Port 3090 -Root "D:\work"
+```
+
+**3. 登录**
+
+控制台会打印一行：
+
+```
+dsh web: http://127.0.0.1:3081/?token=xxxxxxxx
+```
+
+**把它复制进浏览器**（不要手打，token 只出现在这一行）。
+打开后浏览器会拿到一个 30 天有效的 `HttpOnly` cookie，之后直接开 `http://127.0.0.1:3081/` 就能进。
+
+> ⚠️ 关掉那个黑窗口 = 服务停止。想常驻就把命令丢进计划任务 / `nssm`。
+
+---
+
+## 🔍 它到底改了什么（30 秒版）
+
+官方 CLI 里有一行守卫：
+
+```js
+function rejectElectronProfile(program, profile) {
+  if (profile.toLowerCase() === "desktop")
+    program.error('error: profile "desktop" is managed exclusively by the Electron application');
+}
+```
+
+这行的用意是防止有人用 CLI 去动 Electron 管理的 profile。但 `desktop` profile 本身**并不依赖 Electron**——它自己的 bundle 列表里就包含 `@deepseek-ai/dsh-web-app`，桌面版那个 `127.0.0.1:56266` 就是它起的服务，Electron 只是一层外壳。
+
+所以本项目只做两件事：
+
+1. `scripts/patch-cli.mjs` 给上面那行加一个开关：`DSH_ALLOW_RESERVED_PROFILE=1` 时放行（默认行为不变，官方桌面版不受影响）；
+2. `start\dsh-web.ps1` 设好这个环境变量，`cd` 到你的工作区根目录（CLI 用 `process.cwd()` 当 workspaceRoot），再用 `--profile desktop` 启动。
+
+**没有**改官方安装目录、**没有**改你的 profile 配置、**没有**碰会话数据库。
+
+---
+
+## 🧩 关于遥测
+
+桌面版会挂两个产品埋点插件（`desktop-product-telemetry`、`product-analytics`），它们靠 Electron 注入的 `DSH_CLIENT_VERSION` 工作。纯 Node 启动时这个变量不存在，于是启动日志里会刷两条无害告警。
+
+`start\headless.overlay.yml` 在**启动时临时叠加**（`--patch`）把这两个插件关掉——不写进 profile 本体，桌面版打开时该上报还上报。浏览器模式下本来也没有渲染进程埋点可发。
+
+不想要这个 overlay 就加 `-NoOverlay`。
+
+---
+
+## ❓ FAQ
+
+**Q：会不会把官方桌面版搞坏？**
+A：不会。补丁只改 `vendor/` 里那份 CLI 的副本；官方目录 `%LOCALAPPDATA%\Programs\DeepSeekRuntime` 一个字节都没动。守卫默认仍然拒绝 `desktop`。
+
+**Q：能和桌面版同时开吗？**
+A：技术上可以（两个进程各占一个端口），但**不建议**同时开——同一套插件在跑两份，hook、定时任务可能重复执行。想省资源就只开浏览器这份。
+
+**Q：数据存在哪？**
+A：`~/.dsh/`（`sessions/` 会话、`profiles/desktop/` 配置与插件、`.credentials.yaml` 凭据）。和桌面版共用，所以两边看到的东西完全一致。
+
+**Q：能在外网/手机上用吗？**
+A：默认只监听 `127.0.0.1`，只能本机。要跨设备请用 SSH 隧道或 Tailscale 这类私网，别直接把端口暴露到公网——token 虽然能换 cookie，但公网裸奔不是好主意。CLI 另有 `--host` / `--public-url` / `--trusted-host` / `--tls-cert` 参数，自行斟酌。
+
+**Q：为什么不用官方 `dsh web`？**
+A：因为那是另一个 profile（`~/.dsh/profiles/web`），插件要从零装。本项目要的是"同一个"。
+
+**Q：macOS / Linux 能用吗？**
+A：原理完全通用（都是一个 `node lib/bin.js --profile desktop` + 环境变量）。只是本项目目前只写了 Windows 的启动脚本，`.sh` 版本自己照抄五行就行。
+
+---
+
+## 📄 License
+
+MIT。本项目是一个启动器 + 一行补丁，不含 DeepSeekRuntime 的任何代码或资源。

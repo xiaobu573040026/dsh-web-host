@@ -1,0 +1,11 @@
+# 浏览器模式专用 overlay（通过 --patch 临时叠加，不写进 profile 本体）
+#
+# 这两项是「桌面（Electron）组合」专属的产品埋点上报，官方文档原话：
+#   “桌面组合在开启产品埋点时挂载本插件；普通 Web 不挂载。”
+# Electron 启动器会注入 DSH_CLIENT_VERSION 供它使用；纯 Node 启动时该变量不存在，
+# 于是启动日志里出现两条无害告警。浏览器模式下没有渲染进程埋点可发，
+# 关掉它既能让日志干净，也不会向任何 collector 发送事件。
+- id: desktop-product-telemetry
+  disabled: true
+- id: product-analytics
+  disabled: true
