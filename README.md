@@ -11,6 +11,7 @@
 - ✅ 模型配置、权限档位、hook，全是原来那份
 - ✅ 历史会话直接在里面（DSH 的会话是全局存储的）
 - ✅ 少掉 Electron 的一整组渲染进程 + GPU 进程，风扇安静下来
+- ✅ 进度是 WebSocket 实时推的，不用刷新页面
 - ✅ 还能顺手在平板上、办公室另一台机器上开同一个 profile
 
 ---
@@ -65,10 +66,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File start\dsh-web.ps1
 dsh web: http://127.0.0.1:3081/?token=xxxxxxxx
 ```
 
-**把它复制进浏览器**（不要手打，token 只出现在这一行）。
+**把它复制进浏览器**（不要手打，token 只出现在这一行）。启动脚本会顺手把这行链接写进项目根目录的 `url.txt`，忘了复制就回去拿。
 打开后浏览器会拿到一个 30 天有效的 `HttpOnly` cookie，之后直接开 `http://127.0.0.1:3081/` 就能进。
 
-> ⚠️ 关掉那个黑窗口 = 服务停止。想常驻就把命令丢进计划任务 / `nssm`。
+> ⚠️ 关掉那个黑窗口 = 服务停止。想让它常驻、开机就在，见下面「让它常驻」一节。
 
 ---
 
@@ -85,6 +86,53 @@ dsh web: http://127.0.0.1:3081/?token=xxxxxxxx
 | 目录选择器 | 官方 `dsh-host-directory-picker-auto` 在启动时**自适应**（包自述：“resolves the host situation at boot and mounts the native or browse backend”）：有 Electron 用 native，纯 Web 自动挂 `browse` 后端 |
 | “用其他应用打开” | `dsh-host-open-in-app` 是三条 webServer 路由，浏览器里照样能用 |
 | 唯一真差异 | `desktop-product-telemetry` / `product-analytics` —— Electron 专属埋点，官方 README 原文“普通 Web 不挂载”。浏览器里本来就没有渲染进程可埋，本项目用 overlay 显式关掉，只为让启动日志干净 |
+
+---
+
+## 🔄 进度要不要手动刷新？—— 不用
+
+浏览器和 hub 之间是一条常驻 **WebSocket**（`/api/remote.mux`），所有会话事件都是服务端推过来的：流式输出、工具调用、任务状态、插件面板，全走这条通道。实测握手是 `101 Switching Protocols`。
+
+断线也不是死路：客户端会在 500ms → 1s → 2s → 4s → 8s → 10s 的抖动间隔里反复重连，连上先拉基线、再继续收增量。
+
+所以**页面开着就是实时的**，别去按 F5——刷新反而会丢掉滚动位置和输入框里还没发出去的字。
+
+---
+
+## 👥 和桌面版同时开？先搞清楚"同步"同步的是什么
+
+**共用**：会话数据库（`~/.dsh/sessions`）、profile 配置、插件、凭据。两边看到的历史会话是同一批。
+
+**不共用**：正在跑的任务。桌面版和一个 `dsh-web-host` 是两个**独立的 hub 进程**——任务跑在谁的进程里，就只有那个 hub 的前端能实时看到它。关掉那个进程，它手上的任务也就断了。这不是"同步失败"，是"任务属于进程"。
+
+| 用法 | 状态实时同步 | 说明 |
+|---|---|---|
+| 只开浏览器版 | ✅ 多标签、多设备之间完全同步 | 一个 hub，所有前端看同一份运行时 |
+| 只开桌面版 | ✅ | |
+| 两个都开 | ❌ 只共享历史会话 | 插件 hook / 定时任务会跑两份，容易互相踩 |
+
+**推荐**：浏览器版当主力并常驻，桌面版留着当备用，或临时需要原生能力时再开。
+
+---
+
+## ⚙️ 让它常驻（开机自启 + 崩溃自愈 + 单实例）
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-autostart.ps1
+```
+
+注册一个叫 `DSH-Web-Host` 的计划任务：登录时启动、隐藏窗口、失败自动重试 3 次、`MultipleInstances=IgnoreNew`（从任务侧也保证不会起两份）。
+
+```powershell
+# 立刻试跑一次，不用等下次登录
+Start-ScheduledTask -TaskName DSH-Web-Host
+# 看状态
+Get-ScheduledTask -TaskName DSH-Web-Host | Get-ScheduledTaskInfo
+# 取消自启（不影响正在跑的进程）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-autostart.ps1 -Uninstall
+```
+
+启动脚本本身也有单实例保护：端口已经被占时，它不会硬起第二个 hub，而是把 `url.txt` 里那条链接直接打给你。桌面版正开着（`127.0.0.1:56266` 在监听）时也会提醒一句。
 
 ---
 
@@ -126,7 +174,7 @@ function rejectElectronProfile(program, profile) {
 A：不会。补丁只改 `vendor/` 里那份 CLI 的副本；官方目录 `%LOCALAPPDATA%\Programs\DeepSeekRuntime` 一个字节都没动。守卫默认仍然拒绝 `desktop`。
 
 **Q：能和桌面版同时开吗？**
-A：技术上可以（两个进程各占一个端口），但**不建议**同时开——同一套插件在跑两份，hook、定时任务可能重复执行。想省资源就只开浏览器这份。
+A：技术上可以（两个进程各占一个端口），但**不建议**同时开：① 同一套插件跑两份，hook、定时任务可能重复执行；② 运行中的任务不跨进程同步，另一边会显示任务不在了/已结束。想随时从任何设备看进度，就让浏览器版常驻、桌面版关掉。
 
 **Q：数据存在哪？**
 A：`~/.dsh/`（`sessions/` 会话、`profiles/desktop/` 配置与插件、`.credentials.yaml` 凭据）。和桌面版共用，所以两边看到的东西完全一致。
