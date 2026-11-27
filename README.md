@@ -42,7 +42,7 @@
 | 平台 | Windows 10 / 11（脚本是 PowerShell 5.1+）。原理跨平台，但 `start/*.cmd` 与 `bootstrap.ps1` 是 Windows 专用 |
 | 需要额外 API Key 吗 | 不需要，用你桌面版里已配好的模型与凭据 |
 | 会改官方安装目录吗 | 不会，补丁只打在项目自己的 `vendor/` 副本上 |
-| 当前版本 | 见 [Releases](https://github.com/sgy666/dsh-web-host/releases) |
+| 当前版本 | 见 [Releases](https://github.com/xiaobu573040026/dsh-web-host/releases) |
 
 宿主升级后跑不起来时，先看 `scripts\patch-cli.mjs` 的输出：它会明确打印
 `FAILED: no launcher guard was patched` —— 说明官方改了这个函数的写法，本项目需要跟着更新。
@@ -56,7 +56,7 @@
 **1. 把 Node.js 和 CLI 准备好**
 
 ```powershell
-git clone https://github.com/sgy666/dsh-web-host.git
+git clone https://github.com/xiaobu573040026/dsh-web-host.git
 cd dsh-web-host
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
 ```
