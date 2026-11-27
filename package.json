@@ -1,0 +1,35 @@
+{
+  "name": "dsh-web-host",
+  "version": "1.0.0",
+  "description": "DeepSeekRuntime（DSH）浏览器模式启动器：不装 Electron，直接复用桌面版 desktop profile，把整套 DSH（插件、配置、历史会话、工作区）搬进浏览器标签页。",
+  "type": "module",
+  "private": false,
+  "scripts": {
+    "check": "node --check scripts/patch-cli.mjs && node --check scripts/release.mjs",
+    "release": "node scripts/release.mjs"
+  },
+  "keywords": [
+    "deepseekruntime",
+    "dsh",
+    "deepseek",
+    "headless",
+    "web-ui",
+    "browser",
+    "electron-free",
+    "windows",
+    "cordis"
+  ],
+  "license": "MIT",
+  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sgy666/dsh-web-host.git"
+  },
+  "homepage": "https://github.com/sgy666/dsh-web-host#readme",
+  "bugs": {
+    "url": "https://github.com/sgy666/dsh-web-host/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

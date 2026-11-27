@@ -30,6 +30,25 @@
 
 ---
 
+## ✅ 适配范围（先看这张表）
+
+| 项目 | 要求 / 实测 |
+|---|---|
+| 宿主应用 | **DeepSeekRuntime（DSH）桌面版**，官方安装包 |
+| 实测宿主版本 | `0.2.2-rc.5`（Windows 11；Electron 内建 Node `24.21`） |
+| 兼容声明 | DSH `0.2.2-rc.1` ~ `0.2.x`；`0.3` 起启动器可能改名，需要重新适配 |
+| 依赖的宿主行为 | ① 启动器 `lib/bin-*.js` 里的 `rejectElectronProfile` 守卫；② profile 目录 `~/.dsh/profiles/<name>`；③ `dsh web` 子命令；④ 全局会话库 `~/.dsh/sessions` |
+| Node.js | `>= 20`（本机 24.16；`vendor/` 里的 CLI 用 Electron 自带 Node） |
+| 平台 | Windows 10 / 11（脚本是 PowerShell 5.1+）。原理跨平台，但 `start/*.cmd` 与 `bootstrap.ps1` 是 Windows 专用 |
+| 需要额外 API Key 吗 | 不需要，用你桌面版里已配好的模型与凭据 |
+| 会改官方安装目录吗 | 不会，补丁只打在项目自己的 `vendor/` 副本上 |
+| 当前版本 | 见 [Releases](https://github.com/sgy666/dsh-web-host/releases) |
+
+宿主升级后跑不起来时，先看 `scripts\patch-cli.mjs` 的输出：它会明确打印
+`FAILED: no launcher guard was patched` —— 说明官方改了这个函数的写法，本项目需要跟着更新。
+
+---
+
 ## 🛠️ 三步开始
 
 **0. 前提**：Windows + Node.js 20 以上 + 已经装过并使用过 DeepSeekRuntime 桌面版（本项目的全部意义就是复用它的 profile）。
