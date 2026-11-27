@@ -21,7 +21,7 @@
 |---|---|---|
 | 界面 | Electron 窗口 | 浏览器标签页 |
 | profile | `~/.dsh/profiles/desktop` | **同一个** `desktop` |
-| 插件 | 已装的 18 个 | **同一批**，零迁移 |
+| 插件 | 你自己已装的那些（示例环境 18 个） | **同一批**，零迁移 |
 | 历史会话 | 有 | **同一批**（全局会话库） |
 | 进程 | Electron 主进程 + 渲染 + GPU | 单进程 `node` |
 | 内存 | 一整个浏览器内核 | 实测约 **0.5 GB** |
@@ -69,6 +69,22 @@ dsh web: http://127.0.0.1:3081/?token=xxxxxxxx
 打开后浏览器会拿到一个 30 天有效的 `HttpOnly` cookie，之后直接开 `http://127.0.0.1:3081/` 就能进。
 
 > ⚠️ 关掉那个黑窗口 = 服务停止。想常驻就把命令丢进计划任务 / `nssm`。
+
+---
+
+## 🧪 “真的和桌面版一样吗”—— 实测清单
+
+不是嘴上说一样。浏览器模式起在 `3081` 后，直接抓它自己吐出来的前端资源清单逐条核对：
+
+| 检查项 | 实测结果 |
+|---|---|
+| 首页 | `200`，46 514 字节，`<title>DeepSeekRuntime</title>` |
+| 前端插件 | 与 `desktop` profile 的 bundle 列表**逐条对上**：`billion-context`、`@liustack/modlens`、`dsh-zh-thinking`、`dsh-free-search`、`dsh-better-sidebar`、`dsh-infinite-gen-5`、`dsh-windows-mcp`、`dsh-plugin`、`@adwmc/helm-d`、`dsh-mnemon`（含 4 个 source 子插件）…… |
+| 只有 host 半的包 | `@tt-a1i/archify-dsh`、`@deepseek-ai/dsh-experimental-session-search`：它们的 `package.json` 里只有 `bundle.patch`、没有 `client` 入口，桌面版的前端清单里同样不出现 |
+| 被禁用的包 | `@michengai/dsh-archive-manager` 在 profile 里本来就是 `enabled: false`，两边都不加载 |
+| 目录选择器 | 官方 `dsh-host-directory-picker-auto` 在启动时**自适应**（包自述：“resolves the host situation at boot and mounts the native or browse backend”）：有 Electron 用 native，纯 Web 自动挂 `browse` 后端 |
+| “用其他应用打开” | `dsh-host-open-in-app` 是三条 webServer 路由，浏览器里照样能用 |
+| 唯一真差异 | `desktop-product-telemetry` / `product-analytics` —— Electron 专属埋点，官方 README 原文“普通 Web 不挂载”。浏览器里本来就没有渲染进程可埋，本项目用 overlay 显式关掉，只为让启动日志干净 |
 
 ---
 
