@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DeepSeekRuntime · 控制台</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="glow glow-a"></div>
+    <div class="glow glow-b"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#7dd3fc" />
+              <stop offset="1" stop-color="#a78bfa" />
+            </linearGradient>
+          </defs>
+          <circle cx="16" cy="16" r="13" fill="none" stroke="url(#g)" stroke-width="2.5" />
+          <circle cx="16" cy="16" r="4.5" fill="url(#g)" />
+        </svg>
+        <div>
+          <h1>DeepSeekRuntime<span>控制台</span></h1>
+          <p class="sub">用桌面版那套 profile，在浏览器里跑</p>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge" id="badge-host"><i></i>宿主</span>
+        <span class="badge" id="badge-desktop"><i></i>桌面版</span>
+        <span class="badge ghost" id="badge-clock">--:--:--</span>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card span2">
+        <div class="card-head">
+          <h2>宿主进程</h2>
+          <span class="pill" id="host-pill">检测中</span>
+        </div>
+        <div class="link-row">
+          <input id="login-url" readonly placeholder="启动后这里会出现带 token 的登录链接" />
+          <button class="btn primary" id="btn-open" disabled>打开</button>
+          <button class="btn" id="btn-copy" disabled>复制</button>
+        </div>
+        <div class="hint" id="login-hint"></div>
+        <div class="kv">
+          <div><span>端口</span><b id="k-port">-</b></div>
+          <div><span>PID</span><b id="k-pid">-</b></div>
+          <div><span>内存</span><b id="k-mem">-</b></div>
+          <div><span>已运行</span><b id="k-uptime">-</b></div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="btn-start">启动</button>
+          <button class="btn" id="btn-restart">重启</button>
+          <button class="btn danger" id="btn-stop">停止</button>
+        </div>
+        <p class="hint" id="host-hint">任务只属于当前进程，想随时看进度就让这一份常驻。</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>运行时</h2></div>
+        <div class="kv col">
+          <div><span>DSH</span><b id="k-dsh">-</b></div>
+          <div><span>Node</span><b id="k-node">-</b></div>
+          <div><span>launcher 补丁</span><b id="k-patch">-</b></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Profile</h2></div>
+        <div class="kv col">
+          <div><span>类别</span><b>desktop</b></div>
+          <div><span>已装插件</span><b id="k-bundles">-</b></div>
+          <div><span>依赖条目</span><b id="k-deps">-</b></div>
+        </div>
+        <div class="chips" id="chips"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>会话</h2></div>
+        <div class="kv col">
+          <div><span>会话数</span><b id="k-sessions">-</b></div>
+          <div><span>占用</span><b id="k-sessions-size">-</b></div>
+          <div><span>最近活动</span><b id="k-sessions-latest">-</b></div>
+        </div>
+        <p class="hint">会话目录与桌面版共用，所以浏览器里能看到历史会话；但运行中的任务是进程内的，不跨进程同步。</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>常驻</h2></div>
+        <div class="kv col">
+          <div><span>开机自启</span><b id="k-autostart">-</b></div>
+          <div><span>工作区</span><b id="k-root" class="wrap">-</b></div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-autostart-on">开启</button>
+          <button class="btn" id="btn-autostart-off">关闭</button>
+        </div>
+      </section>
+
+      <section class="card span2">
+        <div class="card-head">
+          <h2>实时日志</h2>
+          <span class="pill ghost" id="log-count">0 行</span>
+        </div>
+        <pre class="logs" id="logs"></pre>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>零依赖 · 只监听 127.0.0.1 · 关掉这个页面服务不会停宿主</span>
+      <span id="stamp">-</span>
+    </footer>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
