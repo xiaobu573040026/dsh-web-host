@@ -1,5 +1,18 @@
 # 🚀 DeepSeekRuntime · 浏览器模式
 
+> [!WARNING]
+> ## 🔒 已归档 · 停止维护
+>
+> **本仓库已于 2026-12-14 归档（Archived），进入只读模式；作者本机上的这一套也已卸载。**
+> 不再接受 issue / PR / 功能请求，也不会有新版本。最后版本：**v2.0.0**。
+>
+> 代码按 MIT 协议保持可读、可 fork、可自用。归档原因、本机卸载记录与内容索引见 [ARCHIVE.md](ARCHIVE.md)。
+>
+> ⚠️ **它靠给官方 CLI 打补丁实现**（`scripts/patch-cli.mjs` → launcher 加一个环境变量开关）。
+> 这段补丁只对当时那版宿主验证过；宿主升级后归档版本不做任何兼容保证。
+>
+> ![status](https://img.shields.io/badge/status-archived%20%C2%B7%20no%20longer%20maintained-lightgrey.svg)
+
 > **一句话：把桌面版那一整套 DSH（插件、配置、历史会话、工作区）原封不动搬到浏览器里，不用 Electron。**
 
 官方的 `dsh web` 会给你起一个**空壳**的 web profile：插件得重装一遍、配置得重配一遍、历史会话一条都看不见。
